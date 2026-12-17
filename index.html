@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050505" />
+  <title>und3rground</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    :root {
+      --bg: #050505;
+      --surface: rgba(20, 20, 24, 0.78);
+      --surface-strong: rgba(28, 28, 34, 0.92);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f4f4f6;
+      --muted: #9a9aa6;
+      --accent: #e59a3c;
+      --danger: #e05252;
+      --ok: #38c172;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      overflow-x: hidden;
+    }
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: #050505;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 16px;
+    }
+    .brand-title {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 0;
+    }
+    .brand-sub {
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+      max-width: 320px;
+      margin: 0;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    input, textarea, select {
+      width: 100%;
+      background: rgba(10, 10, 13, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #09090b;
+      border-color: transparent;
+    }
+    button.danger {
+      background: rgba(224, 82, 82, 0.16);
+      border-color: rgba(224, 82, 82, 0.45);
+      color: #ff8a8a;
+    }
+    button.ghost {
+      background: transparent;
+    }
+    #app-shell {
+      display: none !important;
+      min-height: 100dvh;
+      padding-bottom: 84px;
+    }
+    body.authed #app-shell {
+      display: block !important;
+    }
+    body.authed #splash-screen {
+      display: none !important;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: rgba(5, 5, 5, 0.84);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .glass-card {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .badge {
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+    }
+    .badge.admin {
+      background: rgba(229, 154, 60, 0.18);
+      border-color: rgba(229, 154, 60, 0.45);
+      color: #ffbe6b;
+    }
+    .bottom-dock {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 50;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px;
+      border-radius: 20px;
+      background: rgba(16, 16, 20, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+    }
+    .dock-btn {
+      padding: 9px 6px;
+      font-size: 12px;
+      border-radius: 14px;
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+    .dock-btn.active {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+  </style>
+</head>
+<body>
+  <div id="splash-screen" aria-hidden="false">
+    <h1 class="brand-title">und3rground</h1>
+    <p class="brand-sub">Локальная платформа для диггерства, руфферства и сталкерства</p>
+    <div class="auth-card">
+      <input id="auth-nick" type="text" placeholder="Никнейм (например, und3rground)" autocomplete="username" />
+      <input id="auth-pass" type="password" placeholder="Пароль (для админа обязательно)" autocomplete="current-password" />
+      <button id="btn-enter" class="primary" type="button">Войти / Создать профиль</button>
+      <button id="btn-guest" class="ghost" type="button">Войти как гость</button>
+      <div id="auth-msg" class="muted"></div>
+    </div>
+  </div>
+
+  <div id="app-shell">
+    <header class="topbar">
+      <div class="row">
+        <strong>und3rground</strong>
+        <span id="hdr-role" class="badge">Гость</span>
+      </div>
+      <div class="row">
+        <span id="hdr-xp" class="badge">0 XP · Ур. 1</span>
+        <button id="btn-logout" class="ghost" type="button" style="padding:7px 10px;font-size:12px;">Выход</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="tab-feed" class="tab-view"></section>
+      <section id="tab-chat" class="tab-view" style="display:none;"></section>
+      <section id="tab-community" class="tab-view" style="display:none;"></section>
+      <section id="tab-profile" class="tab-view" style="display:none;"></section>
+    </main>
+
+    <nav class="bottom-dock">
+      <button class="dock-btn active" data-tab="feed" type="button">Споты</button>
+      <button class="dock-btn" data-tab="chat" type="button">Чат</button>
+      <button class="dock-btn" data-tab="community" type="button">Сообщество</button>
+      <button class="dock-btn" data-tab="profile" type="button">Профиль</button>
+    </nav>
+  </div>
+
+  <div id="confirm-modal" class="modal-backdrop">
+    <div class="glass-card" style="max-width:340px;width:100%;">
+      <strong id="confirm-title">Подтверждение</strong>
+      <p id="confirm-text" class="muted" style="margin:0;"></p>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="confirm-cancel" class="ghost" type="button">Отмена</button>
+        <button id="confirm-ok" class="danger" type="button">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'und3rground_state_v2';
+      const ADMIN_USER = 'urbexkotik';
+      const ADMIN_PASS = 'Frolov123!';
+
+      const defaultState = {
+        session: null,
+        users: {},
+        spots: [
+          {
+            id: 'spot-1',
+            title: 'Гермозатвор и коллекторный узел',
+            district: 'Сектор / Локальный объект',
+            desc: 'Бетонный зал с жёлтой гермодверью и старым трубопроводом. Проверяйте тягу и состояние ступеней.',
+            author: 'urbexkotik',
+            xp: 120
+          }
+        ],
+        comments: [
+          { id: 'c-1', spotId: 'spot-1', author: 'urbexkotik', text: 'Заходить аккуратно, берите хороший свет и запасные батареи.' }
+        ],
+        chat: [
+          { id: 'm-1', author: 'urbexkotik', text: 'Добро пожаловать в und3rground. Соблюдаем правила безопасности и не палим точки бездумно.' }
+        ]
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          const parsed = JSON.parse(raw);
+          return {
+            session: parsed.session || null,
+            users: parsed.users || {},
+            spots: Array.isArray(parsed.spots) && parsed.spots.length ? parsed.spots : defaultState.spots,
+            comments: Array.isArray(parsed.comments) ? parsed.comments : defaultState.comments,
+            chat: Array.isArray(parsed.chat) ? parsed.chat : defaultState.chat
+          };
+        } catch (e) {
+          return structuredClone(defaultState);
+        }
+      }
+
+      let state = loadState();
+      let activeTab = 'feed';
+      let pendingConfirm = null;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function getRank(xp) {
+        const level = Math.floor((xp || 0) / 100) + 1;
+        let title = 'Новичок';
+        if (level >= 10) title = 'Легенда подземелий';
+        else if (level >= 5) title = 'Диггер';
+        else if (level >= 2) title = 'Сталкер';
+        return { level, title };
+      }
+
+      function isAdmin() {
+        return !!(state.session && state.session.isAdmin);
+      }
+
+      function askConfirm(title, text, onOk) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-text').textContent = text;
+        pendingConfirm = onOk;
+        document.getElementById('confirm-modal').classList.add('open');
+      }
+
+      document.getElementById('confirm-cancel').addEventListener('click', () => {
+        pendingConfirm = null;
+        document.getElementById('confirm-modal').classList.remove('open');
+      });
+
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        const fn = pendingConfirm;
+        pendingConfirm = null;
+        document.getElementById('confirm-modal').classList.remove('open');
+        if (typeof fn === 'function') fn();
+      });
+
+      function ensureUserRecord(nick, adminFlag) {
+        if (!state.users[nick]) {
+          state.users[nick] = { nick, xp: adminFlag ? 500 : 0, isAdmin: !!adminFlag };
+        } else if (adminFlag) {
+          state.users[nick].isAdmin = true;
+        }
+        return state.users[nick];
+      }
+
+      function applyAuthSync() {
+        if (state.session) {
+          document.body.classList.add('authed');
+          const roleEl = document.getElementById('hdr-role');
+          const xpEl = document.getElementById('hdr-xp');
+          if (state.session.guest) {
+            roleEl.textContent = 'Гость';
+            roleEl.className = 'badge';
+            xpEl.textContent = '0 XP · Ур. 1';
+          } else {
+            const u = ensureUserRecord(state.session.nick, state.session.isAdmin);
+            const r = getRank(u.xp);
+            roleEl.textContent = u.isAdmin ? 'ADMIN · ' + u.nick : u.nick;
+            roleEl.className = u.isAdmin ? 'badge admin' : 'badge';
+            xpEl.textContent = `${u.xp} XP · Ур. ${r.level}`;
+          }
+          renderAllTabs();
+        } else {
+          document.body.classList.remove('authed');
+        }
+      }
+
+      document.getElementById('btn-enter').addEventListener('click', () => {
+        const nick = document.getElementById('auth-nick').value.trim();
+        const pass = document.getElementById('auth-pass').value;
+        const msg = document.getElementById('auth-msg');
+        if (!nick) {
+          msg.textContent = 'Введи никнейм.';
+          return;
+        }
+        if (nick === ADMIN_USER) {
+          if (pass !== ADMIN_PASS) {
+            msg.textContent = 'Неверный пароль администратора.';
+            return;
+          }
+          ensureUserRecord(ADMIN_USER, true);
+          state.session = { nick: ADMIN_USER, guest: false, isAdmin: true };
+          msg.textContent = '';
+          saveState();
+          applyAuthSync();
+          return;
+        }
+        ensureUserRecord(nick, false);
+        state.session = { nick, guest: false, isAdmin: false };
+        msg.textContent = '';
+        saveState();
+        applyAuthSync();
+      });
+
+      document.getElementById('btn-guest').addEventListener('click', () => {
+        state.session = { nick: 'Гость', guest: true, isAdmin: false };
+        document.getElementById('auth-msg').textContent = '';
+        saveState();
+        applyAuthSync();
+      });
+
+      document.getElementById('btn-logout').addEventListener('click', () => {
+        state.session = null;
+        saveState();
+        applyAuthSync();
+      });
+
+      document.querySelectorAll('.dock-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          document.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('.tab-view').forEach((sec) => {
+            sec.style.display = sec.id === 'tab-' + activeTab ? 'block' : 'none';
+          });
+          renderAllTabs();
+        });
+      });
+
+      function renderFeed() {
+        const el = document.getElementById('tab-feed');
+        const canPost = state.session && !state.session.guest;
+        let html = '';
+        if (canPost) {
+          html += `
+            <div class="glass-card">
+              <strong>Добавить спот</strong>
+              <input id="spot-title" type="text" placeholder="Название объекта / места" />
+              <input id="spot-district" type="text" placeholder="Район / направление" />
+              <textarea id="spot-desc" rows="2" placeholder="Заход, состояние, советы по безопасности..."></textarea>
+              <button id="btn-add-spot" class="primary" type="button">Опубликовать (+25 XP)</button>
+            </div>
+          `;
+        } else {
+          html += `<div class="glass-card"><span class="muted">Войдите в профиль, чтобы добавлять новые споты и комментарии.</span></div>`;
+        }
+
+        state.spots.forEach((spot) => {
+          const spotComments = state.comments.filter((c) => c.spotId === spot.id);
+          html += `
+            <article class="glass-card">
+              <div class="between">
+                <div>
+                  <strong>${escapeHtml(spot.title)}</strong>
+                  <div class="muted">${escapeHtml(spot.district || '')} · автор: ${escapeHtml(spot.author)}</div>
+                </div>
+                ${isAdmin() ? `<button class="danger del-spot" data-id="${spot.id}" type="button" style="padding:6px 10px;font-size:12px;">Удалить</button>` : ''}
+              </div>
+              <p style="margin:0;font-size:14px;line-height:1.45;">${escapeHtml(spot.desc)}</p>
+              <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+                <span class="muted">Комментарии (${spotComments.length})</span>
+                ${spotComments.map((c) => `
+                  <div class="between" style="background:rgba(255,255,255,0.03);padding:8px 10px;border-radius:10px;">
+                    <div style="font-size:13px;"><strong>${escapeHtml(c.author)}:</strong> ${escapeHtml(c.text)}</div>
+                    ${isAdmin() ? `<button class="danger del-comment" data-id="${c.id}" type="button" style="padding:4px 8px;font-size:11px;">×</button>` : ''}
+                  </div>
+                `).join('')}
+                ${canPost ? `
+                  <div class="row">
+                    <input class="comment-input" data-spot="${spot.id}" type="text" placeholder="Написать комментарий..." style="flex:1;" />
+                    <button class="btn-comment" data-spot="${spot.id}" type="button">Отправить</button>
+                  </div>
+                ` : ''}
+              </div>
+            </article>
+          `;
+        });
+
+        el.innerHTML = html;
+
+        const addBtn = document.getElementById('btn-add-spot');
+        if (addBtn) {
+          addBtn.addEventListener('click', () => {
+            const title = document.getElementById('spot-title').value.trim();
+            const district = document.getElementById('spot-district').value.trim();
+            const desc = document.getElementById('spot-desc').value.trim();
+            if (!title || !desc) return;
+            const author = state.session.nick;
+            state.spots.unshift({
+              id: 'spot-' + Date.now(),
+              title,
+              district,
+              desc,
+              author,
+              xp: 25
+            });
+            if (state.users[author]) state.users[author].xp += 25;
+            saveState();
+            applyAuthSync();
+          });
+        }
+
+        el.querySelectorAll('.btn-comment').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const spotId = btn.dataset.spot;
+            const input = el.querySelector(`.comment-input[data-spot="${spotId}"]`);
+            const text = input ? input.value.trim() : '';
+            if (!text || !state.session || state.session.guest) return;
+            state.comments.push({
+              id: 'c-' + Date.now(),
+              spotId,
+              author: state.session.nick,
+              text
+            });
+            saveState();
+            renderFeed();
+          });
+        });
+
+        el.querySelectorAll('.del-spot').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.id;
+            askConfirm('Удалить спот', 'Удалить этот спот и связанные комментарии?', () => {
+              state.spots = state.spots.filter((s) => s.id !== id);
+              state.comments = state.comments.filter((c) => c.spotId !== id);
+              saveState();
+              renderFeed();
+            });
+          });
+        });
+
+        el.querySelectorAll('.del-comment').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.id;
+            askConfirm('Удалить комментарий', 'Удалить этот комментарий?', () => {
+              state.comments = state.comments.filter((c) => c.id !== id);
+              saveState();
+              renderFeed();
+            });
+          });
+        });
+      }
+
+      function renderChat() {
+        const el = document.getElementById('tab-chat');
+        const canChat = state.session && !state.session.guest;
+        el.innerHTML = `
+          <div class="glass-card">
+            <strong>Общий чат</strong>
+            <div style="display:flex;flex-direction:column;gap:8px;max-height:52dvh;overflow-y:auto;">
+              ${state.chat.map((m) => `
+                <div class="between" style="background:rgba(255,255,255,0.04);padding:10px 12px;border-radius:12px;">
+                  <div style="font-size:14px;"><strong>${escapeHtml(m.author)}:</strong> ${escapeHtml(m.text)}</div>
+                  ${isAdmin() ? `<button class="danger del-msg" data-id="${m.id}" type="button" style="padding:4px 8px;font-size:11px;">×</button>` : ''}
+                </div>
+              `).join('')}
+            </div>
+            ${canChat ? `
+              <div class="row">
+                <input id="chat-input" type="text" placeholder="Сообщение в чат..." style="flex:1;" />
+                <button id="btn-chat-send" class="primary" type="button">Отправить</button>
+              </div>
+            ` : `<span class="muted">Войдите с никнеймом, чтобы писать в чат.</span>`}
+          </div>
+        `;
+
+        const sendBtn = document.getElementById('btn-chat-send');
+        if (sendBtn) {
+          sendBtn.addEventListener('click', () => {
+            const inp = document.getElementById('chat-input');
+            const text = inp.value.trim();
+            if (!text || !state.session || state.session.guest) return;
+            state.chat.push({ id: 'm-' + Date.now(), author: state.session.nick, text });
+            saveState();
+            renderChat();
+          });
+        }
+
+        el.querySelectorAll('.del-msg').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.id;
+            askConfirm('Удалить сообщение', 'Удалить это сообщение из чата?', () => {
+              state.chat = state.chat.filter((m) => m.id !== id);
+              saveState();
+              renderChat();
+            });
+          });
+        });
+      }
+
+      function renderCommunity() {
+        const el = document.getElementById('tab-community');
+        const usersList = Object.values(state.users);
+        el.innerHTML = `
+          <div class="glass-card">
+            <strong>Сообщество и каналы</strong>
+            <div class="muted">@urbexkotik · urbex _moldova</div>
+            <p style="margin:0;font-size:13px;color:var(--muted);">Репортажи, подземные локации, фотоотчёты и обсуждения участников.</p>
+          </div>
+          <div class="glass-card">
+            <strong>Участники и XP</strong>
+            ${usersList.length ? usersList.map((u) => {
+              const r = getRank(u.xp);
+              return `
+                <div class="between" style="background:rgba(255,255,255,0.03);padding:10px 12px;border-radius:12px;">
+                  <div>
+                    <strong>${escapeHtml(u.nick)}</strong>
+                    <div class="muted">${r.title} · Ур. ${r.level} · ${u.xp} XP</div>
+                  </div>
+                  ${isAdmin() ? `<button class="primary add-xp-btn" data-nick="${escapeHtml(u.nick)}" type="button" style="padding:7px 11px;font-size:12px;">+100 XP</button>` : ''}
+                </div>
+              `;
+            }).join('') : `<span class="muted">Пока нет зарегистрированных профилей.</span>`}
+          </div>
+        `;
+
+        el.querySelectorAll('.add-xp-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nick = btn.dataset.nick;
+            if (!isAdmin() || !state.users[nick]) return;
+            state.users[nick].xp += 100;
+            saveState();
+            applyAuthSync();
+          });
+        });
+      }
+
+      function renderProfile() {
+        const el = document.getElementById('tab-profile');
+        if (!state.session || state.session.guest) {
+          el.innerHTML = `
+            <div class="glass-card">
+              <strong>Гостевой режим</strong>
+              <p class="muted" style="margin:0;">Вы просматриваете приложение как гость. Выйдите и введите никнейм, чтобы сохранять XP и публиковать споты.</p>
+            </div>
+          `;
+          return;
+        }
+        const u = ensureUserRecord(state.session.nick, state.session.isAdmin);
+        const r = getRank(u.xp);
+        el.innerHTML = `
+          <div class="glass-card">
+            <div class="between">
+              <div>
+                <strong style="font-size:18px;">${escapeHtml(u.nick)}</strong>
+                <div class="muted">${r.title} · Уровень ${r.level}</div>
+              </div>
+              <span class="badge ${u.isAdmin ? 'admin' : ''}">${u.isAdmin ? 'АДМИНИСТРАТОР' : 'УЧАСТНИК'}</span>
+            </div>
+            <div class="muted">Текущий опыт: <strong>${u.xp} XP</strong></div>
+            ${u.isAdmin ? `<button id="btn-self-xp" class="primary" type="button">+100 XP себе</button>` : ''}
+          </div>
+        `;
+        const selfXpBtn = document.getElementById('btn-self-xp');
+        if (selfXpBtn) {
+          selfXpBtn.addEventListener('click', () => {
+            u.xp += 100;
+            saveState();
+            applyAuthSync();
+          });
+        }
+      }
+
+      function renderAllTabs() {
+        renderFeed();
+        renderChat();
+        renderCommunity();
+        renderProfile();
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('sw.js').catch(() => {});
+        });
+      }
+
+      applyAuthSync();
+    })();
+  </script>
+</body>
+</html>
